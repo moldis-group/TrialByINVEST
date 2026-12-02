@@ -1162,7 +1162,7 @@
               const v = num(r[displayKey]);
               gap.title = `${gapLabels[displayMethod]} gap (eV)`;
               gap.className = sign(v);
-              gap.textContent = fmt(v, 3);
+              gap.textContent = fmt(v, 4);
               line.append(id, gap);
               const name = document.createElement('small');
               name.textContent = r.Original_Name;
@@ -1267,7 +1267,7 @@
               const val = document.createElement('span');
               val.className = sign(r.g);
               val.style.textAlign = 'right';
-              val.textContent = fmt(r.g, 3);
+              val.textContent = fmt(r.g, 4);
               line.append(name, track, val);
               chart.append(line);
           }

@@ -750,10 +750,12 @@
           </div>
           <label for="search">Search molecule</label>
           <input id="search" type="search" placeholder="TBI_079, cyclazine, …">
-          <label for="family">Molecular family</label>
+          <label for="family">Molecular family / subclass</label>
           <select id="family">
             <option value="all">All families</option>
             <option value="AP">Azaphenalenes</option>
+            <option value="AP_stable">　APs: no N at 2, 5, 8</option>
+            <option value="AP_mixed">　APs: N at 2, 5, or 8</option>
             <option value="BNPAH">BNPAHs</option>
             <option value="NAH">Non-alternant hydrocarbons</option>
           </select>
@@ -765,8 +767,6 @@
             <option value="rel">Skala-relaxed INVEST</option>
             <option value="miss">Skala-relaxed missed INVEST</option>
             <option value="spur">Skala-relaxed spurious INVEST</option>
-            <option value="stable">APs: no N at 2, 5, 8</option>
-            <option value="mixed">APs: N at 2, 5, or 8</option>
           </select>
           <label for="sort">Sort by</label>
           <select id="sort">
@@ -783,6 +783,7 @@
             </div>
           </div>
         </div>
+        <div id="listGapLabel" class="muted" style="padding:6px 16px;font-size:11px;text-align:right" aria-live="polite">L-CC2 gap (eV)</div>
         <div id="moleculeList" class="list" role="listbox" aria-label="Molecules">
         </div>
       </aside>
@@ -902,10 +903,12 @@
           </select>
         </div>
         <div>
-          <label for="aFamily">Molecular family</label>
+          <label for="aFamily">Molecular family / subclass</label>
           <select id="aFamily">
             <option value="all">All families</option>
             <option value="AP">AP</option>
+            <option value="AP_stable">　APs: no N at 2, 5, 8</option>
+            <option value="AP_mixed">　APs: N at 2, 5, or 8</option>
             <option value="BNPAH">BNPAH</option>
             <option value="NAH">NAH</option>
           </select>
@@ -1116,17 +1119,30 @@
           return inv(ref) ? (inv(g) ? 'TP' : 'FN') : (inv(g) ? 'FP' : 'TN');
       }
       const familyNames = { AP: 'Azaphenalene', BNPAH: 'BNPAH', NAH: 'Non-alternant hydrocarbon', Other: 'Unassigned family' };
+      function matchesFamily(r, family) {
+          if (family === 'all') return true;
+          if (family === 'AP_stable') return r.family === 'AP' && r.topology === 'stable';
+          if (family === 'AP_mixed') return r.family === 'AP' && r.topology === 'mixed';
+          return r.family === family;
+      }
+      // Display the gap of the method selected by the prediction filter.
+      const filterGapMethod = { ref: 'ref', fo: 'fo', rel: 'rel', miss: 'rel', spur: 'rel' };
+      const gapColumns = { ref: 'LCC2_STG', fo: 'Skala_STG_Frozen', rel: 'Skala_STG_Relaxed' };
+      const gapLabels = { ref: 'L-CC2', fo: 'Skala-FO', rel: 'Skala-relaxed' };
       function renderList() {
           const q = $('search').value.trim().toLowerCase(), f = $('family').value, k = $('filter').value, s = $('sort').value;
           shown = data.filter(r => {
-              if (f !== 'all' && r.family !== f)
+              if (!matchesFamily(r, f))
                   return false;
               if (q && !`${r.TBI_ID} ${r.Original_Name}`.toLowerCase().includes(q))
                   return false;
               const ref = num(r.LCC2_STG), fo = num(r.Skala_STG_Frozen), rel = num(r.Skala_STG_Relaxed);
-              return ({ all: true, ref: inv(ref), fo: inv(fo), rel: inv(rel), miss: classify(ref, rel) === 'FN', spur: classify(ref, rel) === 'FP', stable: r.topology === 'stable', mixed: r.topology === 'mixed' })[k];
+              return ({ all: true, ref: inv(ref), fo: inv(fo), rel: inv(rel), miss: classify(ref, rel) === 'FN', spur: classify(ref, rel) === 'FP' })[k];
           });
-          const key = { ref: 'LCC2_STG', fo: 'Skala_STG_Frozen', rel: 'Skala_STG_Relaxed' }[s];
+          const key = gapColumns[s];
+          const displayMethod = filterGapMethod[k] || (gapColumns[s] ? s : 'ref');
+          const displayKey = gapColumns[displayMethod];
+          $('listGapLabel').textContent = `${gapLabels[displayMethod]} gap (eV)`;
           shown.sort((a, b) => key ? ((num(a[key]) ?? Infinity) - (num(b[key]) ?? Infinity) || a.TBI_ID.localeCompare(b.TBI_ID)) : a.TBI_ID.localeCompare(b.TBI_ID));
           $('matchCount').textContent = `${shown.length} molecules`;
           const list = $('moleculeList');
@@ -1143,7 +1159,8 @@
               const id = document.createElement('strong');
               id.textContent = r.TBI_ID;
               const gap = document.createElement('span');
-              const v = num(r.LCC2_STG);
+              const v = num(r[displayKey]);
+              gap.title = `${gapLabels[displayMethod]} gap (eV)`;
               gap.className = sign(v);
               gap.textContent = fmt(v, 3);
               line.append(id, gap);
@@ -1464,6 +1481,10 @@
       new ResizeObserver(draw).observe(canvas);
       for (const id of ['search', 'family', 'filter', 'sort'])
           $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
+              if (id === 'filter') {
+                  const method = filterGapMethod[$('filter').value];
+                  if (method) $('sort').value = method;
+              }
               renderList();
               if (shown.length && !shown.includes(selected))
                   choose(shown[0]);
@@ -1651,7 +1672,7 @@
           const ref = $('aRef').value, cols = [...new Set(methodSelections())].filter(c => c && c !== ref), family = $('aFamily').value, subset = $('aSubset').value;
           let base = data.filter(r => {
               const x = num(r[ref]);
-              return (family === 'all' || r.family === family) && x !== null && validStatus(r, ref) && (subset === 'all' || (subset === 'neg' ? x < 0 : x >= 0));
+              return matchesFamily(r, family) && x !== null && validStatus(r, ref) && (subset === 'all' || (subset === 'neg' ? x < 0 : x >= 0));
           });
           const eligible = (r, c) => num(r[c]) !== null && validStatus(r, c);
           if ($('aCommon').checked)

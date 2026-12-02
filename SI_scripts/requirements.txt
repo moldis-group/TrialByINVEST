@@ -1,0 +1,6 @@
+# Recorded versions; use the official CPU PyTorch distribution / existing environment.
+pyscf==2.14.0
+skala==2026.9
+torch==2.15.0+cpu
+numpy==2.4.6
+scipy==1.17.1

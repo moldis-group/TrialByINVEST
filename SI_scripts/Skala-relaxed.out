@@ -1,0 +1,366 @@
+/apps/skala/skala_offline/skala_clean/lib/python3.11/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+#INFO: **** input file is /home/atreyee/TrialByInvest/SI_scripts/relaxed_skala.py ****
+#!/usr/bin/env python3
+"""Skala state-specific UKS relaxation with fixed-reference MOM."""
+import os
+from pathlib import Path
+import numpy as np
+import torch
+from pyscf import gto, dft, scf, lib
+from skala.pyscf import SkalaRKS, SkalaUKS
+from skala.functional import load_functional
+
+EV = 27.211386245988
+threads = int(os.environ.get("NTHREADS", "4"))
+lib.num_threads(threads)
+torch.set_num_threads(threads)
+model = load_functional("skala-1.1")
+
+xyz = Path(__file__).with_name("heptazine.xyz").read_text().splitlines()
+mol = gto.M(atom="\n".join(xyz[2:2+int(xyz[0])]), unit="Angstrom",
+            basis="aug-cc-pVDZ", charge=0, spin=0, symmetry=False,
+            max_memory=8000, verbose=4)
+
+def make_mf(mol, method="Skala", unrestricted=False):
+    if method == "PBE":
+        mf = dft.RKS(mol)
+        mf.xc = "PBE"
+    else:
+        cls = SkalaUKS if unrestricted else SkalaRKS
+        mf = cls(mol, xc=model, with_dftd3=False, with_density_fit=False)
+    mf.grids.level = 5
+    mf.grids.radii_adjust = None
+    mf.small_rho_cutoff = 0.0
+    mf.conv_tol = 1e-9
+    mf.conv_tol_grad = 1e-5
+    mf.max_cycle = 200
+    mf.diis_space = 12
+    return mf
+
+
+def run_scf(mf, label, dm=None):
+    print("\nSCF:", label, flush=True)
+    mf.kernel(dm0=dm)
+    if not mf.converged or not np.isfinite(mf.e_tot):
+        raise RuntimeError(f"{label}: SCF not converged or nonfinite energy")
+    return float(mf.e_tot)
+
+
+gs = make_mf(mol)
+E0_G = E0 = run_scf(gs, "Skala S0")
+C = gs.mo_coeff
+occ = gs.mo_occ
+if not np.all(np.isin(occ, [0, 2])):
+    raise RuntimeError("Expected closed-shell integer occupations")
+h = np.flatnonzero(occ == 2)[-1]
+l = np.flatnonzero(occ == 0)[0]
+Cs = np.stack([C, C])
+base = np.stack([occ/2, occ/2])
+# Promote a beta electron for M; beta to alpha for T.
+om, ot = base.copy(), base.copy()
+om[1, h], om[1, l] = 0, 1
+ot[1, h], ot[0, l] = 0, 1
+mm, mt = mol.copy(), mol.copy()
+mm.spin, mt.spin = 0, 2
+m = make_mf(mm, unrestricted=True)
+t = make_mf(mt, unrestricted=True)
+dmM = m.make_rdm1(Cs, om)
+dmT = t.make_rdm1(Cs, ot)
+S = gs.get_ovlp()
+for mf, dm in [(m, dmM), (t, dmT)]:
+    if not np.allclose(np.einsum("sij,ji->s", dm, S), mf.mol.nelec):
+        raise RuntimeError("Incorrect spin electron counts")
+if not np.allclose(dmM.sum(axis=0), dmT.sum(axis=0), atol=1e-10, rtol=0):
+    raise RuntimeError("Frozen total density mismatch")
+
+# Keep the initial promoted orbitals as the occupation reference.
+scf.addons.mom_occ_(m, Cs, om)
+EM = run_scf(m, "mixed-spin", dmM)
+scf.addons.mom_occ_(t, Cs, ot)
+ET = run_scf(t, "triplet", dmT)
+
+# Diagnostics: frontier populations in the original orbital basis.
+def populations(mf):
+    return np.array([[np.linalg.norm(C[:, i].conj() @ S @
+                     mf.mo_coeff[s][:, mf.mo_occ[s] > 0.5])**2
+                     for i in (h, l)] for s in (0, 1)])
+
+for name, mf, target, s2ref, tol in [
+    ("M", m, [[1, 0], [0, 1]], 1, .3),
+    ("T", t, [[1, 1], [0, 0]], 2, .2),
+]:
+    pop = populations(mf)
+    s2 = float(mf.spin_square()[0])
+    print(f"{name}: <S^2> = {s2:.6f}; HOMO/LUMO populations (alpha,beta rows):")
+    print(pop)
+    if np.max(np.abs(pop-target)) > .5 or abs(s2-s2ref) > tol:
+        print(f"WARNING: {name} state character requires inspection")
+label = "Skala (relaxed)"
+
+# Multiplet-sum approximation and vertical excitation energies.
+ES = 2*EM - ET
+S1, T1 = (ES-E0)*EV, (ET-E0)*EV
+gap = 2*(EM-ET)*EV
+print("\n" + "="*60)
+print(label)
+print(f"HOMO -> LUMO    : {h+1} -> {l+1}")
+print(f"Donor SCF S0    : {E0_G: .12f} Eh")
+print(f"S0 total        : {E0: .12f} Eh")
+print(f"M  total        : {EM: .12f} Eh")
+print(f"S1 total        : {ES: .12f} Eh")
+print(f"T1 total        : {ET: .12f} Eh")
+print(f"S1 excitation   : {S1: .9f} eV")
+print(f"T1 excitation   : {T1: .9f} eV")
+print(f"S1 - T1         : {gap:+.9f} eV ({1000*gap:+.6f} meV)")
+print(f"INVEST          : {gap < 0}")
+print("="*60)
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='helio.tifrh.res.in', release='4.18.0-553.el8_10.x86_64', version='#1 SMP Fri May 24 13:05:10 UTC 2024', machine='x86_64')  Threads 8
+Python 3.11.18 (main, Nov 20 2026, 18:21:47) [Clang 23.1.3 ]
+numpy 2.4.6  scipy 1.17.1  h5py 3.16.0
+Date: Wed Dec  2 14:03:27 2026
+PySCF version 2.14.0
+PySCF path  /apps/skala/skala_offline/skala_clean/lib/python3.11/site-packages/pyscf
+
+[ENV] PYSCF_TMPDIR /home/atreyee/TrialByInvest/SI_scripts/scratch
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 16
+[INPUT] num. electrons = 88
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = Angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 N      0.000025422243  -0.000000164205  -0.000003957684 AA    0.000048041078  -0.000000310303  -0.000007478939 Bohr   0.0
+[INPUT]  2 C      1.396410577384   0.000251030502  -0.000001861247 AA    2.638833548701   0.000474378897  -0.000003517247 Bohr   0.0
+[INPUT]  3 C     -0.697990221245  -1.209426616939  -0.000000778645 AA   -1.319010355777  -2.285485073774  -0.000001471425 Bohr   0.0
+[INPUT]  4 C     -0.698425973670   1.209174252765  -0.000000458931 AA   -1.319833808519   2.285008174602  -0.000000867255 Bohr   0.0
+[INPUT]  5 N      2.046070285621  -1.157289582575  -0.000001455858 AA    3.866512471434  -2.186960357880  -0.000002751173 Bohr   0.0
+[INPUT]  6 N     -2.025289425102  -1.193279432468  -0.000000862570 AA   -3.827242336420  -2.254971317440  -0.000001630021 Bohr   0.0
+[INPUT]  7 N     -0.020809421039   2.350581138055   0.000002680027 AA   -0.039324106574   4.441954584493   0.000005064517 Bohr   0.0
+[INPUT]  8 C      1.300155921412  -2.251007194482   0.000000258609 AA    2.456938610701  -4.253787101996   0.000000488700 Bohr   0.0
+[INPUT]  9 C     -2.599477155761  -0.000474295251   0.000000175639 AA   -4.912299891451  -0.000896288126   0.000000331909 Bohr   0.0
+[INPUT] 10 C      1.299332757221   2.251482066996   0.000001128707 AA    2.455383055823   4.254684480992   0.000002132947 Bohr   0.0
+[INPUT] 11 N     -0.019952747408  -2.350590487217   0.000000506036 AA   -0.037705228033  -4.441972251848   0.000000956270 Bohr   0.0
+[INPUT] 12 N     -2.025723090500   1.192542958987   0.000000367518 AA   -3.828061845252   2.253579584264   0.000000694508 Bohr   0.0
+[INPUT] 13 N      2.045649073828   1.158033988492  -0.000000705379 AA    3.865716496506   2.188367081187  -0.000001332974 Bohr   0.0
+[INPUT] 14 H      1.842406244187  -3.189799553532   0.000003501253 AA    3.481643211702  -6.027847548436   0.000006616409 Bohr   0.0
+[INPUT] 15 H     -3.683616603562  -0.000667532286   0.000001056319 AA   -6.961026528633  -0.001261453199   0.000001996154 Bohr   0.0
+[INPUT] 16 H      1.841244356388   3.190469423157   0.000000406207 AA    3.479447561975   6.029113418566   0.000000767620 Bohr   0.0
+
+nuclear repulsion = 757.657564113766
+number of shells = 119
+number of NR pGTOs = 488
+number of NR cGTOs = 326
+basis = aug-cc-pVDZ
+ecp = {}
+CPU time:         3.98
+
+SCF: Skala S0
+
+
+******** <class 'skala.pyscf.dft.SkalaRKS'> ********
+method = SkalaRKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 12
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = 1e-05
+SCF max_cycles = 200
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /home/atreyee/TrialByInvest/SI_scripts/scratch/tmpy3ez_s30
+max_memory 8000 MB (current use 492 MB)
+XC library libxc version None
+    None
+XC functionals = custom
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x14975b344180>
+grids dens level: 5
+symmetrized grids: False
+small_rho_cutoff = 0
+Initial guess from minao.
+tot grids = 623286
+init E= -616.175935060787
+  HOMO = -0.281410139887222  LUMO = -0.133240229395872  gap/eV = 4.03191
+cycle= 1 E= -613.283506740157  delta_E= 2.89  |g|= 0.984  |ddm|= 10.4
+
+WARN: HOMO -0.213126903071757 == LUMO -0.212422463843147
+
+cycle= 2 E= -612.546897588615  delta_E= 0.737  |g|= 2.09  |ddm|=  6.1
+  HOMO = -0.244655065450901  LUMO = -0.136047912481712  gap/eV = 2.95535
+cycle= 3 E= -613.471300296684  delta_E= -0.924  |g|= 0.308  |ddm|=  3.5
+  HOMO = -0.256015291923699  LUMO = -0.148892316485274  gap/eV = 2.91496
+cycle= 4 E= -613.488096879697  delta_E= -0.0168  |g|= 0.155  |ddm|= 1.17
+  HOMO = -0.252221008943848  LUMO = -0.147451315999936  gap/eV = 2.85093
+cycle= 5 E= -613.493744742365  delta_E= -0.00565  |g|= 0.0246  |ddm|= 0.563
+  HOMO = -0.251613525631925  LUMO = -0.145889460344148  gap/eV = 2.87690
+cycle= 6 E= -613.493859139767  delta_E= -0.000114  |g|= 0.0113  |ddm|= 0.0728
+  HOMO = -0.251282394698637  LUMO = -0.14574582058553  gap/eV = 2.87180
+cycle= 7 E= -613.493887385707  delta_E= -2.82e-05  |g|= 0.00127  |ddm|= 0.0319
+  HOMO = -0.251471282020172  LUMO = -0.145928473574723  gap/eV = 2.87197
+cycle= 8 E= -613.493887779511  delta_E= -3.94e-07  |g|= 0.000409  |ddm|= 0.0111
+  HOMO = -0.251418270981041  LUMO = -0.145883775832626  gap/eV = 2.87174
+cycle= 9 E= -613.493887872947  delta_E= -9.34e-08  |g|= 0.000137  |ddm|= 0.00165
+  HOMO = -0.251418751860506  LUMO = -0.145883668667914  gap/eV = 2.87176
+cycle= 10 E= -613.493887860971  delta_E= 1.2e-08  |g|= 0.00012  |ddm|= 0.000607
+  HOMO = -0.251420537654965  LUMO = -0.145884984330696  gap/eV = 2.87177
+cycle= 11 E= -613.493887866606  delta_E= -5.64e-09  |g|= 5.12e-06  |ddm|= 0.000355
+  HOMO = -0.251420639844648  LUMO = -0.145885334820917  gap/eV = 2.87176
+cycle= 12 E= -613.493887870644  delta_E= -4.04e-09  |g|= 3.37e-06  |ddm|= 5.59e-05
+  HOMO = -0.251420670198444  LUMO = -0.145885381681547  gap/eV = 2.87176
+cycle= 13 E= -613.493887861852  delta_E= 8.79e-09  |g|= 1.65e-06  |ddm|= 9.1e-06
+  HOMO = -0.251420702911491  LUMO = -0.145885420726382  gap/eV = 2.87176
+cycle= 14 E= -613.49388786033  delta_E= 1.52e-09  |g|= 4.18e-07  |ddm|= 5.75e-06
+  HOMO = -0.251420708436576  LUMO = -0.145885421326299  gap/eV = 2.87176
+cycle= 15 E= -613.493887858814  delta_E= 1.52e-09  |g|= 1e-07  |ddm|= 1.41e-06
+  HOMO = -0.251420708640068  LUMO = -0.145885423113103  gap/eV = 2.87176
+cycle= 16 E= -613.49388785718  delta_E= 1.63e-09  |g|= 2.11e-08  |ddm|= 1.17e-06
+  HOMO = -0.251420708741845  LUMO = -0.145885423442478  gap/eV = 2.87176
+cycle= 17 E= -613.493887862285  delta_E= -5.1e-09  |g|= 1.57e-08  |ddm|= 2.49e-07
+  HOMO = -0.25142070889762  LUMO = -0.145885423775131  gap/eV = 2.87176
+cycle= 18 E= -613.493887862664  delta_E= -3.79e-10  |g|= 1.44e-08  |ddm|= 2.06e-07
+  HOMO = -0.25142070883335  LUMO = -0.145885423940279  gap/eV = 2.87176
+Extra cycle  E= -613.493887859235  delta_E= 3.43e-09  |g|= 1.91e-08  |ddm|= 9.39e-07
+converged SCF energy = -613.493887859235
+
+SCF: mixed-spin
+
+
+******** <class 'skala.pyscf.dft.SkalaUKS'> ********
+method = SkalaUKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 12
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = 1e-05
+SCF max_cycles = 200
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /home/atreyee/TrialByInvest/SI_scripts/scratch/tmpnn9oxbdr
+max_memory 8000 MB (current use 1545 MB)
+number electrons alpha = 44  beta = 44
+XC library libxc version None
+    None
+XC functionals = custom
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x14975b344180>
+grids dens level: 5
+symmetrized grids: False
+small_rho_cutoff = 0
+Overwritten attributes  get_occ  of <class 'skala.pyscf.dft.SkalaUKS'>
+tot grids = 623286
+init E= -613.366706661807
+cycle= 1 E= -613.313865883466  delta_E= 0.0528  |g|= 0.407  |ddm|=  1.2
+cycle= 2 E= -613.011546180489  delta_E= 0.302  |g|= 0.934  |ddm|= 1.82
+cycle= 3 E= -613.383636534025  delta_E= -0.372  |g|= 0.0777  |ddm|= 1.29
+cycle= 4 E= -613.386311196146  delta_E= -0.00267  |g|= 0.0288  |ddm|= 0.243
+cycle= 5 E= -613.386712513442  delta_E= -0.000401  |g|= 0.00821  |ddm|= 0.0774
+cycle= 6 E= -613.386689650768  delta_E= 2.29e-05  |g|= 0.01  |ddm|= 0.035
+cycle= 7 E= -613.386760993798  delta_E= -7.13e-05  |g|= 0.00202  |ddm|= 0.0239
+cycle= 8 E= -613.386764560356  delta_E= -3.57e-06  |g|= 0.00074  |ddm|= 0.0103
+cycle= 9 E= -613.386764846107  delta_E= -2.86e-07  |g|= 0.000357  |ddm|= 0.00424
+cycle= 10 E= -613.38676492305  delta_E= -7.69e-08  |g|= 0.000179  |ddm|= 0.00143
+cycle= 11 E= -613.386764957067  delta_E= -3.4e-08  |g|= 8.23e-05  |ddm|= 0.000458
+cycle= 12 E= -613.386764967474  delta_E= -1.04e-08  |g|= 8.46e-06  |ddm|= 0.000449
+cycle= 13 E= -613.38676497092  delta_E= -3.45e-09  |g|= 1.51e-05  |ddm|= 0.000177
+cycle= 14 E= -613.38676495949  delta_E= 1.14e-08  |g|= 4.59e-06  |ddm|= 4.16e-05
+cycle= 15 E= -613.386764962707  delta_E= -3.22e-09  |g|= 2.29e-06  |ddm|= 5.1e-05
+cycle= 16 E= -613.386764956069  delta_E= 6.64e-09  |g|= 8.76e-07  |ddm|= 2.59e-05
+cycle= 17 E= -613.386764957594  delta_E= -1.52e-09  |g|= 5.8e-07  |ddm|= 3.13e-05
+cycle= 18 E= -613.386764960382  delta_E= -2.79e-09  |g|= 3.75e-07  |ddm|= 8.44e-06
+cycle= 19 E= -613.38676495633  delta_E= 4.05e-09  |g|= 4.04e-07  |ddm|= 1.15e-05
+cycle= 20 E= -613.386764956182  delta_E= 1.48e-10  |g|= 2.1e-07  |ddm|= 2.39e-06
+Extra cycle  E= -613.386764954115  delta_E= 2.07e-09  |g|= 7.51e-07  |ddm|= 4.53e-06
+converged SCF energy = -613.386764954115  <S^2> = 1.0197138  2S+1 = 2.2536316
+
+SCF: triplet
+
+
+******** <class 'skala.pyscf.dft.SkalaUKS'> ********
+method = SkalaUKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 12
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = 1e-05
+SCF max_cycles = 200
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /home/atreyee/TrialByInvest/SI_scripts/scratch/tmp22xb_8q3
+max_memory 8000 MB (current use 1657 MB)
+number electrons alpha = 45  beta = 43
+XC library libxc version None
+    None
+XC functionals = custom
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x14975b344180>
+grids dens level: 5
+symmetrized grids: False
+small_rho_cutoff = 0
+tot grids = 623286
+init E= -613.366439488996
+cycle= 1 E= -613.310771334301  delta_E= 0.0557  |g|= 0.413  |ddm|= 1.54
+cycle= 2 E= -612.992661938815  delta_E= 0.318  |g|= 0.955  |ddm|= 2.32
+cycle= 3 E= -613.381866086204  delta_E= -0.389  |g|= 0.0818  |ddm|=  1.4
+cycle= 4 E= -613.384796152497  delta_E= -0.00293  |g|= 0.0296  |ddm|= 0.417
+cycle= 5 E= -613.385101256624  delta_E= -0.000305  |g|= 0.0146  |ddm|= 0.127
+cycle= 6 E= -613.385192796751  delta_E= -9.15e-05  |g|= 0.00913  |ddm|= 0.0711
+cycle= 7 E= -613.385251657398  delta_E= -5.89e-05  |g|= 0.00097  |ddm|= 0.0643
+cycle= 8 E= -613.385252105457  delta_E= -4.48e-07  |g|= 0.000399  |ddm|= 0.0246
+cycle= 9 E= -613.385252172148  delta_E= -6.67e-08  |g|= 0.000263  |ddm|= 0.00945
+cycle= 10 E= -613.385252191324  delta_E= -1.92e-08  |g|= 0.000158  |ddm|= 0.00204
+cycle= 11 E= -613.385252141144  delta_E= 5.02e-08  |g|= 3.94e-05  |ddm|= 0.000639
+cycle= 12 E= -613.385252192834  delta_E= -5.17e-08  |g|= 1.87e-05  |ddm|= 0.000349
+cycle= 13 E= -613.385252152783  delta_E= 4.01e-08  |g|= 1.91e-05  |ddm|= 0.000487
+cycle= 14 E= -613.385252165017  delta_E= -1.22e-08  |g|= 6.82e-06  |ddm|= 7.76e-05
+cycle= 15 E= -613.38525214767  delta_E= 1.73e-08  |g|= 1.62e-06  |ddm|= 3.17e-05
+cycle= 16 E= -613.385252149997  delta_E= -2.33e-09  |g|= 1.04e-06  |ddm|= 1.77e-05
+cycle= 17 E= -613.385252150374  delta_E= -3.77e-10  |g|= 4.53e-07  |ddm|= 1.23e-05
+Extra cycle  E= -613.385252139686  delta_E= 1.07e-08  |g|= 1.54e-06  |ddm|= 4.24e-06
+converged SCF energy = -613.385252139686  <S^2> = 2.0035776  2S+1 = 3.0023841
+M: <S^2> = 1.019714; HOMO/LUMO populations (alpha,beta rows):
+[[9.99947928e-01 9.57650848e-04]
+ [6.45169144e-08 9.99059986e-01]]
+T: <S^2> = 2.003578; HOMO/LUMO populations (alpha,beta rows):
+[[9.99963499e-01 9.98675617e-01]
+ [5.34901699e-08 4.00088922e-04]]
+
+============================================================
+Skala (relaxed)
+HOMO -> LUMO    : 44 -> 45
+Donor SCF S0    : -613.493887859235 Eh
+S0 total        : -613.493887859235 Eh
+M  total        : -613.386764954115 Eh
+S1 total        : -613.388277768543 Eh
+T1 total        : -613.385252139686 Eh
+S1 excitation   :  2.873796969 eV
+T1 excitation   :  2.956128525 eV
+S1 - T1         : -0.082331555 eV (-82.331555 meV)
+INVEST          : True
+============================================================

@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trial by INVEST</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --ink: #172733;
+        --muted: #61717d;
+        --line: #dce3e8;
+        --accent: #0284C7;
+        --green: #0284C7;
+        --red: #EA580C;
+        --paper: #fff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      }
+
+      header {
+        background: #fff;
+        color: var(--ink);
+        padding: 24px max(24px,calc((100vw - 1440px)/2));
+        border-bottom: 1px solid var(--line);
+      }
+
+      header h1 {
+        font-size: 25px;
+        letter-spacing: -.5px;
+        margin: 0;
+      }
+
+      header p {
+        margin: 5px 0 0;
+        color: var(--muted);
+      }
+
+      main {
+        max-width: 1440px;
+        margin: auto;
+        padding: 24px;
+        display: grid;
+        grid-template-columns: 310px minmax(0,1fr);
+        gap: 20px;
+      }
+
+      aside,.card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+
+      aside {
+        align-self: start;
+        position: sticky;
+        top: 12px;
+      }
+
+      .pad {
+        padding: 18px;
+      }
+
+      h2,h3,p {
+        margin-top: 0;
+      }
+
+      h2 {
+        font-size: 20px;
+        line-height: 1.35;
+        margin-bottom: 5px;
+        overflow-wrap: anywhere;
+      }
+
+      h3 {
+        font-size: 16px;
+        margin-bottom: 12px;
+      }
+
+      .muted,small {
+        color: var(--muted);
+      }
+
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        margin: 12px 0 4px;
+      }
+
+      input,select,button {
+        font: inherit;
+        color: inherit;
+      }
+
+      input[type=search],select {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #c7d1d8;
+        border-radius: 6px;
+        background: white;
+      }
+
+      button,.linkbtn {
+        border: 1px solid #c7d1d8;
+        border-radius: 6px;
+        background: white;
+        padding: 7px 10px;
+        cursor: pointer;
+        text-decoration: none;
+        color: var(--ink);
+        display: inline-block;
+      }
+
+      button:hover,.linkbtn:hover {
+        background: #f0f9ff;
+      }
+
+      button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
+        outline: 3px solid #0284C7;
+        outline-offset: 2px;
+      }
+
+      button:disabled {
+        opacity: .4;
+        cursor: default;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .between {
+        justify-content: space-between;
+      }
+
+      .list {
+        max-height: 58vh;
+        min-height: 100px;
+        overflow: auto;
+        border-top: 1px solid var(--line);
+      }
+
+      .mol {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid #edf0f2;
+        border-radius: 0;
+        text-align: left;
+        display: block;
+        padding: 10px 16px;
+        background: white;
+      }
+
+      .mol[aria-selected=true] {
+        background: #f0f9ff;
+        box-shadow: inset 3px 0 var(--accent);
+      }
+
+      .mol .row {
+        flex-wrap: nowrap;
+      }
+
+      .mol strong {
+        font-size: 13px;
+      }
+
+      .mol small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .neg {
+        color: var(--green);
+        font-weight: 650;
+      }
+
+      .pos {
+        color: var(--red);
+      }
+
+      .zero {
+        color: #68737b;
+      }
+
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 3px 8px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: white;
+      }
+
+      .content {
+        min-width: 0;
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+
+      .meta {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 10px 0 0;
+      }
+
+      .overview {
+        display: grid;
+        grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);
+        gap: 16px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 8px;
+        margin: 14px 0;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        min-width: 0;
+      }
+
+      .metric span {
+        font-size: 11px;
+        color: var(--muted);
+        display: block;
+      }
+
+      .metric b {
+        font-size: 19px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .viewer {
+        position: relative;
+        height: 310px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+
+      canvas:active {
+        cursor: grabbing;
+      }
+
+      .viewer-msg {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .viewer-msg[hidden] {
+        display: none;
+      }
+
+      .tools {
+        margin-top: 10px;
+      }
+
+      .tools label {
+        margin: 0;
+        font-weight: 400;
+      }
+
+      .tablewrap {
+        overflow-x: auto;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      th,td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #e8edf0;
+        text-align: right;
+      }
+
+      th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child {
+        text-align: left;
+      }
+
+      thead th {
+        background: white;
+        color: #52636e;
+        font-size: 12px;
+      }
+
+      tbody tr.ref {
+        background: #f8fafc;
+      }
+
+      tbody tr.skala {
+        background: white;
+      }
+
+      tbody tr:hover {
+        background: #f0f9ff;
+      }
+
+      .warn {
+        color: #9b5b13;
+      }
+
+      .missing {
+        color: #929da5;
+      }
+
+      .chart {
+        display: grid;
+        gap: 6px;
+        margin-top: 12px;
+      }
+
+      .chart-row {
+        display: grid;
+        grid-template-columns: 112px 1fr 65px;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+      }
+
+      .track {
+        position: relative;
+        height: 13px;
+        background: #f8fafc;
+        border-radius: 3px;
+      }
+
+      .track:after {
+        content: "";
+        position: absolute;
+        left: var(--zero);
+        top: -2px;
+        bottom: -2px;
+        border-left: 1px solid #89959c;
+      }
+
+      .bar {
+        position: absolute;
+        height: 100%;
+        border-radius: 2px;
+        min-width: 1px;
+      }
+
+      .foot {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 12px 0 0;
+      }
+
+      .notice {
+        background: white;
+        border: 1px solid #EA580C;
+        border-radius: 7px;
+        padding: 10px 12px;
+        margin: 12px 0;
+        overflow-wrap: anywhere;
+      }
+
+      .notice[hidden] {
+        display: none;
+      }
+
+      footer {
+        max-width: 1440px;
+        margin: auto;
+        padding: 0 24px 24px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media(max-width:980px) {
+        main {
+          grid-template-columns: 260px minmax(0,1fr);
+          padding: 14px;
+          gap: 12px;
+        }
+        .overview {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media(max-width:680px) {
+        main {
+          display: block;
+        }
+        aside {
+          position: static;
+          margin-bottom: 14px;
+        }
+        .list {
+          max-height: 230px;
+        }
+        .viewer {
+          height: 280px;
+        }
+        .metric b {
+          font-size: 16px;
+        }
+        .chart-row {
+          grid-template-columns: 100px 1fr 56px;
+        }
+        header {
+          padding: 18px;
+        }
+        header h1 {
+          font-size: 22px;
+        }
+      }
+
+      /* Compact white research layout */
+
+      header {
+        padding: 22px max(24px,calc((100vw - 1440px)/2));
+      }
+
+      header h1 {
+        font-weight: 650;
+      }
+
+      main {
+        grid-template-columns: 280px minmax(0,1fr);
+        gap: 24px;
+      }
+
+      .molecule-heading {
+        padding: 2px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .card,aside {
+        border-radius: 7px;
+      }
+
+      .metrics {
+        gap: 0;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+      }
+
+      .metric {
+        border: 0;
+        border-radius: 0;
+        padding: 4px 10px;
+      }
+
+      .metric+.metric {
+        border-left: 1px solid var(--line);
+      }
+
+      .metric:first-child {
+        padding-left: 0;
+      }
+
+      .tag {
+        border: 0;
+        padding: 0 12px 0 0;
+        color: var(--muted);
+      }
+
+      .viewer {
+        height: 340px;
+      }
+
+      .chart-row {
+        grid-template-columns: 125px 1fr 62px;
+      }
+
+      .track {
+        background: white;
+        border-bottom: 1px solid #edf0f2;
+      }
+
+      .chart {
+        gap: 5px;
+      }
+
+      .foot {
+        line-height: 1.5;
+      }
+
+      .notice[hidden],a[hidden],#detailContent[hidden],#emptyState[hidden] {
+        display: none;
+      }
+
+      .list {
+        max-height: 60vh;
+      }
+
+      .dataset-summary {
+        display: flex;
+        height: 5px;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+
+      .dataset-summary span:first-child {
+        background: #0284C7;
+      }
+
+      .dataset-summary span:last-child {
+        background: #EA580C;
+      }
+
+      .dataset-legend {
+        font-size: 11px;
+        display: flex;
+        justify-content: space-between;
+        margin: 5px 0 12px;
+      }
+
+      .chart-row span:first-child {
+        overflow-wrap: anywhere;
+      }
+
+      @media(max-width:980px) {
+        main {
+          grid-template-columns: 240px minmax(0,1fr);
+          gap: 14px;
+        }
+      }
+
+      @media(max-width:680px) {
+        main {
+          display: block;
+        }
+        .viewer {
+          height: 280px;
+        }
+        .chart-row {
+          grid-template-columns: 110px 1fr 56px;
+        }
+      }
+
+      header .dataset-info,header .citation {
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      header .citation cite {
+        color: var(--ink);
+        font-style: normal;
+      }
+
+      header .citation strong {
+        color: var(--ink);
+      }
+
+      [hidden] {
+        display: none!important;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
+      .tabs button {
+        border: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        font-weight: 650;
+        padding: 10px 16px;
+      }
+
+      .tabs button[aria-pressed=true] {
+        color: #0284C7;
+        border-bottom-color: #0284C7;
+      }
+
+      .page {
+        max-width: 1440px;
+        margin: auto;
+        padding: 24px;
+      }
+
+      .analysis-controls {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 16px;
+      }
+
+      .method-row {
+        display: flex;
+        gap: 8px;
+        margin: 6px 0;
+        max-width: 700px;
+      }
+
+      .inline-label {
+        margin: 0 8px;
+        font-weight: 400;
+      }
+
+      .analysis-table th,.analysis-table td {
+        text-align: right;
+      }
+
+      .analysis-table th:first-child,.analysis-table td:first-child {
+        text-align: left;
+      }
+
+      .definitions {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 12px;
+      }
+
+      .definitions summary {
+        cursor: pointer;
+      }
+
+      .scatter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr));
+        gap: 16px;
+      }
+
+      .plot {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px;
+        min-width: 0;
+      }
+
+      .plot svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .plot-scroll {
+        overflow-x: auto;
+      }
+
+      .plot-scroll svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .citation-block {
+        max-width: 850px;
+        border-left: 3px solid #0284C7;
+        padding: 12px 20px;
+        margin-top: 20px;
+      }
+
+      .citation-block p {
+        margin: 0 0 10px;
+      }
+
+      @media(max-width:680px) {
+        .analysis-controls {
+          grid-template-columns: 1fr;
+          gap: 2px;
+        }
+        .page {
+          padding: 16px;
+        }
+        .tabs button {
+          padding: 8px 12px;
+        }
+      }
+
+      .script-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:18px 0; }
+      .script-controls label { margin:0 0 5px; }
+      .script-controls select { min-width:240px; }
+      .script-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:18px; }
+      .script-grid > div { min-width:0; }
+      .script-pre { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:14px; font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; overflow:auto; max-height:540px; white-space:pre; tab-size:4; margin:8px 0; }
+      .script-summary { margin:16px 0; }
+      .script-summary th,.script-summary td { text-align:right; }
+      .script-summary th:first-child,.script-summary td:first-child { text-align:left; }
+      .script-file { overflow-wrap:anywhere; }
+      .script-links { margin:12px 0; }
+      @media(max-width:850px) { .script-grid { grid-template-columns:1fr; } .script-controls select { min-width:0; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="row between">
+        <h1>Trial by INVEST</h1>
+        <nav aria-label="Main navigation" class="tabs">
+          <button data-tab="explorer" aria-pressed="true">Explorer</button>
+          <button data-tab="analysis" aria-pressed="false">Analysis</button>
+          <button data-tab="scripts" aria-pressed="false">Scripts</button>
+          <button data-tab="reference" aria-pressed="false">Reference</button>
+        </nav>
+      </div>
+      <p class="dataset-info">TBI ID ranges for molecular families (Azaphenalenes: 001–104, B,N-substituted polycyclic aromatic hydrocarbons: 105–176, Non-alternant hydrocarbons: 177–363)</p>
+    </header>
+    <main id="explorerTab">
+      <aside aria-label="Molecule selection">
+        <div class="pad">
+          <h3>Molecules</h3>
+          <div id="datasetCount" class="muted" aria-live="polite">
+            Loading dataset…
+          </div>
+          <div class="dataset-summary" aria-hidden="true">
+            <span id="invBar"></span><span id="nonBar"></span>
+          </div>
+          <div class="dataset-legend">
+            <span class="neg" id="invCount"></span><span class="pos" id="nonCount"></span>
+          </div>
+          <label for="search">Search molecule</label>
+          <input id="search" type="search" placeholder="TBI_079, cyclazine, …">
+          <label for="family">Molecular family</label>
+          <select id="family">
+            <option value="all">All families</option>
+            <option value="AP">Azaphenalenes</option>
+            <option value="BNPAH">BNPAHs</option>
+            <option value="NAH">Non-alternant hydrocarbons</option>
+          </select>
+          <label for="filter">Reference / prediction</label>
+          <select id="filter">
+            <option value="all">All molecules</option>
+            <option value="ref">L-CC2 INVEST</option>
+            <option value="fo">Skala-FO INVEST</option>
+            <option value="rel">Skala-relaxed INVEST</option>
+            <option value="miss">Skala-relaxed missed INVEST</option>
+            <option value="spur">Skala-relaxed spurious INVEST</option>
+            <option value="stable">APs: no N at 2, 5, 8</option>
+            <option value="mixed">APs: N at 2, 5, or 8</option>
+          </select>
+          <label for="sort">Sort by</label>
+          <select id="sort">
+            <option value="id">TBI ID</option>
+            <option value="ref">L-CC2 gap (ascending)</option>
+            <option value="fo">Skala-FO gap (ascending)</option>
+            <option value="rel">Skala-relaxed gap (ascending)</option>
+          </select>
+          <div class="row between" style="margin-top:12px">
+            <small id="matchCount"></small>
+            <div class="row">
+              <button id="prev" aria-label="Previous molecule">←</button>
+              <button id="next" aria-label="Next molecule">→</button>
+            </div>
+          </div>
+        </div>
+        <div id="moleculeList" class="list" role="listbox" aria-label="Molecules">
+        </div>
+      </aside>
+      <section class="content" aria-label="Molecular results">
+        <div id="loadError" class="notice" hidden role="alert">
+        </div>
+        <div id="emptyState" class="pad muted" hidden>
+          No molecules match the current filters.
+        </div>
+        <div id="detailContent" class="content">
+          <div class="molecule-heading">
+            <div class="row between">
+              <div>
+                <div id="molId" class="muted">
+                  Select a molecule
+                </div>
+                <h2 id="molName">Molecular results</h2>
+              </div>
+              <button id="copyLink" disabled>Copy molecule link</button>
+            </div>
+            <div class="meta" id="metadata">
+            </div>
+          </div>
+          <div class="overview">
+            <div class="card pad">
+              <div class="row between">
+                <h3>3D molecular geometry</h3>
+                <a id="xyzDownload" class="linkbtn" hidden download>Download XYZ</a>
+              </div>
+              <div class="viewer">
+                <canvas id="canvas" tabindex="0" aria-label="Interactive molecular geometry. Drag or use arrow keys to rotate; scroll or use plus and minus keys to zoom."></canvas>
+                <div id="geometryMessage" class="viewer-msg" role="status">
+                  Select a molecule to load its geometry.
+                </div>
+              </div>
+              <div class="row tools">
+                <button id="reset">Reset view</button>
+                <button id="zoomOut" aria-label="Zoom out">−</button>
+                <button id="zoomIn" aria-label="Zoom in">+</button>
+                <label><input type="checkbox" id="hydrogen" checked> H atoms</label>
+                <label><input type="checkbox" id="atomLabels"> Labels</label>
+              </div>
+              <p class="foot">Drag to rotate · scroll to zoom · double-click to reset. Bonds are inferred from interatomic distances; bond orders are not assigned.</p>
+              <div id="elements" class="row foot">
+              </div>
+            </div>
+            <div class="card pad">
+              <h3>Reference energies · L-CC2</h3>
+              <div class="metrics">
+                <div class="metric">
+                  <span>S₁ (eV)</span><b id="refS">—</b>
+                </div>
+                <div class="metric">
+                  <span>T₁ (eV)</span><b id="refT">—</b>
+                </div>
+                <div class="metric">
+                  <span>S₁ − T₁ (eV)</span><b id="refGap">—</b>
+                </div>
+              </div>
+              <p class="muted" id="osc">Oscillator strength f₀₁: —</p>
+              <div class="row between">
+                <h3 style="margin:0">Singlet–triplet gaps</h3>
+                <select id="chartProtocol" aria-label="Gap comparison protocol" style="width:auto">
+                  <option value="both">Both protocols</option>
+                  <option value="Frozen" selected>Frozen only</option>
+                  <option value="Relaxed">Relaxed only</option>
+                </select>
+              </div>
+              <div id="gapChart" class="chart">
+              </div>
+              <p class="foot">Blue: negative gap (INVEST); orange: positive gap. Zero marks the inversion boundary.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="pad row between">
+              <div>
+                <h3 style="margin:0">Excitation-energy results</h3>
+                <small>All values in eV. Error = predicted gap − L-CC2 gap.</small>
+              </div>
+              <label style="margin:0"><input type="checkbox" id="onlyOK"> Hide non-ok calculations</label>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Protocol</th>
+                    <th>S₁</th>
+                    <th>T₁</th>
+                    <th>ΔE<sub>ST</sub></th>
+                    <th>Gap error</th>
+                    <th>Classification</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="results">
+                </tbody>
+              </table>
+            </div>
+            <div class="pad foot">
+              INVEST is defined strictly as ΔE<sub>ST</sub> &lt; 0. Missing values are shown as —, never as zero. <br>
+              <strong>Status:</strong> Reference = L-CC2 benchmark data; ok = calculation accepted for analysis; warning = calculation flagged for further inspection; missing = calculation results unavailable.
+              <br>
+              A shared method status is displayed for both protocols when protocol-specific statuses are unavailable.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <section id="analysisTab" class="page" hidden>
+      <h2>Benchmark analysis</h2>
+      <p class="muted">Compare numeric CSV columns against a common reference.</p>
+      <div class="analysis-controls">
+        <div>
+          <label for="aRef">Reference column</label>
+          <select id="aRef">
+          </select>
+        </div>
+        <div>
+          <label for="aFamily">Molecular family</label>
+          <select id="aFamily">
+            <option value="all">All families</option>
+            <option value="AP">AP</option>
+            <option value="BNPAH">BNPAH</option>
+            <option value="NAH">NAH</option>
+          </select>
+        </div>
+        <div>
+          <label for="aSubset">Reference subset</label>
+          <select id="aSubset">
+            <option value="all">All values</option>
+            <option value="neg">Negative reference</option>
+            <option value="non">Non-negative reference</option>
+          </select>
+        </div>
+      </div>
+      <label>Method columns</label>
+      <div id="aMethods">
+      </div>
+      <div class="row" style="margin:10px 0">
+        <button id="aAdd">+ Add method</button>
+        <label class="inline-label" title="Exclude calculations flagged as warning or missing; reference data without a calculation status are retained."><input id="aOK" type="checkbox" checked> Exclude non-ok calculations</label>
+        <label class="inline-label"><input id="aCommon" type="checkbox"> Common complete cases</label>
+      </div>
+      <p id="aMessage" class="muted" role="status"></p>
+      <h3>Classification and error statistics</h3>
+      <div class="tablewrap">
+        <table class="analysis-table">
+          <thead>
+            <tr>
+              <th>Method column</th>
+              <th>N</th>
+              <th>TP</th>
+              <th>TN</th>
+              <th>FP</th>
+              <th>FN</th>
+              <th>BA (%)</th>
+              <th>MCC</th>
+              <th>MSE (signed)</th>
+              <th>MAE</th>
+              <th>SDE</th>
+            </tr>
+          </thead>
+          <tbody id="aStats">
+          </tbody>
+        </table>
+      </div>
+      <details class="definitions">
+        <summary>Metric definitions and inclusion rules</summary>
+        <p>Positive class: value &lt; 0 (INVEST for gap columns only). Zero is non-negative. BA = (sensitivity + specificity)/2; MCC = (TP × TN − FP × FN)/√[(TP+FP)(TP+FN)(TN+FP)(TN+FN)]. Undefined metrics are shown as —. Error = method − reference; MSE here means mean signed error, MAE = mean absolute error, SDE = sample standard deviation of errors (N−1). Error units follow the chosen columns (eV for excitation energies). Classification is only scientifically interpreted as INVEST when both columns are singlet–triplet gaps. Missing values are excluded pairwise by default; common complete cases uses the same molecules for all methods. Status screening uses available protocol-specific status, then shared method status.</p>
+      </details>
+      <div class="row between" style="margin-top:20px">
+        <h3>Predicted versus reference (All energies are in eV)</h3>
+        <small>Blue: negative reference · Orange: non-negative reference</small>
+      </div>
+      <div id="aScatter" class="scatter-grid">
+      </div>
+      <h3 style="margin-top:24px">Error distributions (All energies are in eV)</h3>
+      <div id="aViolin" class="plot-scroll">
+      </div>
+      <p class="muted" id="aPlotNote"></p>
+    </section>
+    <section id="scriptsTab" class="page" hidden>
+      <h2>Sample scripts · Heptazine</h2>
+      <p class="muted">CPU-only PySCF/Skala examples using the supplied heptazine geometry. Select a calculation to view its source and recorded output.</p>
+      <div class="script-controls">
+        <div>
+          <label for="scriptExample">Calculation</label>
+          <select id="scriptExample">
+            <option value="pbe">FO-Skala@PBE</option>
+            <option value="skala">FO-Skala@Skala</option>
+            <option value="relaxed">Skala (relaxed)</option>
+          </select>
+        </div>
+        <a class="linkbtn" href="SI_scripts.zip" download>Download sample scripts</a>
+      </div>
+      <p id="scriptDescription"></p>
+      <div class="row between"><h3 style="margin:0">Run locally</h3><button id="copyRun" type="button">Copy command</button></div>
+      <pre class="script-pre" id="scriptCommand"></pre>
+      <p class="muted">Use an existing Skala environment; adjust the installation path and thread count in run.sh. Cache the model before offline execution.</p>
+      <div class="row script-links">
+        <a class="linkbtn" href="SI_scripts/heptazine.xyz" download>Geometry</a>
+        <a class="linkbtn" href="SI_scripts/requirements.txt" download>Versions</a>
+        <a class="linkbtn" href="SI_scripts/run.sh" download>Run script</a>
+        <a class="linkbtn" href="SI_scripts/README.md" target="_blank" rel="noopener">Instructions</a>
+      </div>
+      <h3>Recorded results</h3>
+      <div class="tablewrap script-summary">
+        <table><thead><tr><th>Calculation</th><th>S₁ (eV)</th><th>T₁ (eV)</th><th>ΔE<sub>ST</sub> (eV)</th><th>INVEST</th></tr></thead><tbody id="scriptResults"></tbody></table>
+      </div>
+      <div class="script-grid">
+        <div>
+          <div class="row between"><h3 class="script-file" id="scriptCodeName" style="margin:0">Python source</h3><div class="row"><button id="copyScript" type="button">Copy code</button><a id="downloadScript" class="linkbtn" download>Download</a></div></div>
+          <pre class="script-pre"><code id="scriptCode"></code></pre>
+        </div>
+        <div>
+          <div class="row between"><h3 class="script-file" id="scriptOutputName" style="margin:0">Recorded output</h3><div class="row"><button id="copyOutput" type="button">Copy output</button><a id="downloadOutput" class="linkbtn" download>Download</a></div></div>
+          <label for="scriptOutputMode">Output view</label><select id="scriptOutputMode"><option value="summary">Final energies</option><option value="full">Full output log</option></select>
+          <pre class="script-pre" id="scriptOutput"></pre>
+        </div>
+      </div>
+      <p class="muted" id="scriptStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section id="referenceTab" class="page" hidden>
+
+      <h2 style="margin-top:24px">Dataset</h2>
+      <p>The complete TBI dataset comprises molecular geometries and computed excitation energies for 363 molecules.</p>
+      <a class="linkbtn" href="TBI_dataset.zip" download>Download TBI dataset</a>
+
+      <h2 style="margin-top:24px">Reference</h2>
+      <div class="citation-block">
+        <p><strong>Trial by Hund's Rule: Appraisal of the Skala Neural Exchange–Correlation Functional in Inverted Singlet–Triplet Systems</strong></p>
+        <p>Atreyee Majumdar, Raghunathan Ramakrishnan</p>
+        <p>arXiv: (2026)</p>
+        <button id="copyCitation">Copy citation</button>
+      </div>
+
+    </section>
+    <script>
+      'use strict';
+      const $ = id => document.getElementById(id);
+      let methods = [];
+      const label = m => m === 'wB97M-V' ? 'ωB97M-V' : m === 'Skala_at_PBE' ? 'Skala@PBE' : m;
+      let data = [], shown = [], selected = null, geomToken = 0;
+      const num = v => v === undefined || v === null || String(v).trim() === '' ? null : (Number.isFinite(Number(v)) ? Number(v) : null);
+      const fmt = (v, n = 4) => v === null ? '—' : v.toFixed(n);
+      const sign = v => v === null ? 'missing' : v < 0 ? 'neg' : v > 0 ? 'pos' : 'zero';
+      const inv = v => v !== null && v < 0;
+      function parseCSV(text) {
+          let rows = [], row = [], field = '', quoted = false;
+          text = text.replace(/^\uFEFF/, '');
+          for (let i = 0; i < text.length; i++) {
+              let c = text[i];
+              if (quoted) {
+                  if (c === '"') {
+                      if (text[i + 1] === '"') {
+                          field += '"';
+                          i++;
+                      }
+                      else
+                          quoted = false;
+                  }
+                  else
+                      field += c;
+              }
+              else if (c === '"' && field === '') {
+                  quoted = true;
+              }
+              else if (c === ',') {
+                  row.push(field);
+                  field = '';
+              }
+              else if (c === '\n' || c === '\r') {
+                  if (c === '\r' && text[i + 1] === '\n')
+                      i++;
+                  row.push(field);
+                  if (row.some(x => x !== ''))
+                      rows.push(row);
+                  row = [];
+                  field = '';
+              }
+              else
+                  field += c;
+          }
+          if (quoted)
+              throw Error('Unclosed CSV quote');
+          row.push(field);
+          if (row.some(x => x !== ''))
+              rows.push(row);
+          if (!rows.length)
+              throw Error('Empty CSV');
+          const headers = rows.shift().map(s => s.trim());
+          if (!['TBI_ID', 'Original_Name', 'LCC2_STG'].every(x => headers.includes(x)))
+              throw Error('Required CSV columns are missing');
+          return rows.map((r, i) => {
+              if (r.length !== headers.length)
+                  throw Error('CSV column mismatch on record ' + (i + 2));
+              return Object.fromEntries(headers.map((h, j) => [h, r[j]]));
+          });
+      }
+      function enrich(r) {
+          const id = Number(r.TBI_ID.match(/\d+$/)?.[0]);
+          r.family = id >= 1 && id <= 104 ? 'AP' : id <= 176 && id >= 105 ? 'BNPAH' : id >= 177 && id <= 363 ? 'NAH' : 'Other';
+          r.topology = null;
+          if (r.family === 'AP') {
+              const name = r.Original_Name.trim();
+              const m = name.match(/^(\d+(?:_\d+)*)(?:_|$)/);
+              if (name.toLowerCase() === 'cyclazine')
+                  r.topology = 'stable';
+              else if (m) {
+                  const p = m[1].split('_').map(Number);
+                  if (p.every(x => x >= 1 && x <= 9))
+                      r.topology = p.some(x => [2, 5, 8].includes(x)) ? 'mixed' : 'stable';
+              }
+          }
+          return r;
+      }
+      function resultRows(r) {
+          let rows = [{ method: 'L-CC2', protocol: 'Reference', s: num(r.LCC2_S1), t: num(r.LCC2_T1), g: num(r.LCC2_STG), status: 'Reference' }];
+          for (const m of methods) {
+              for (const p of ['Frozen', 'Relaxed'])
+                  if (Object.hasOwn(r, `${m}_STG_${p}`))
+                      rows.push({ method: m, protocol: p, s: num(r[`${m}_S1_${p}`]), t: num(r[`${m}_T1_${p}`]), g: num(r[`${m}_STG_${p}`]), status: (r[`${m}_Status_${p}`] ?? r[`${m}_Status`] ?? '').trim() });
+          }
+          rows.push({ method: 'TDA/SCS-PBE-QIDH', protocol: 'TDA', s: num(r.TDA_SCS_PBE_QIDH_S1), t: num(r.TDA_SCS_PBE_QIDH_T1), g: num(r.TDA_SCS_PBE_QIDH_STG), status: (r['TDA/SCS-PBE-QIDH_Status'] ?? '').trim() });
+          return rows;
+      }
+      function classify(ref, g) {
+          if (ref === null || g === null)
+              return '—';
+          return inv(ref) ? (inv(g) ? 'TP' : 'FN') : (inv(g) ? 'FP' : 'TN');
+      }
+      const familyNames = { AP: 'Azaphenalene', BNPAH: 'BNPAH', NAH: 'Non-alternant hydrocarbon', Other: 'Unassigned family' };
+      function renderList() {
+          const q = $('search').value.trim().toLowerCase(), f = $('family').value, k = $('filter').value, s = $('sort').value;
+          shown = data.filter(r => {
+              if (f !== 'all' && r.family !== f)
+                  return false;
+              if (q && !`${r.TBI_ID} ${r.Original_Name}`.toLowerCase().includes(q))
+                  return false;
+              const ref = num(r.LCC2_STG), fo = num(r.Skala_STG_Frozen), rel = num(r.Skala_STG_Relaxed);
+              return ({ all: true, ref: inv(ref), fo: inv(fo), rel: inv(rel), miss: classify(ref, rel) === 'FN', spur: classify(ref, rel) === 'FP', stable: r.topology === 'stable', mixed: r.topology === 'mixed' })[k];
+          });
+          const key = { ref: 'LCC2_STG', fo: 'Skala_STG_Frozen', rel: 'Skala_STG_Relaxed' }[s];
+          shown.sort((a, b) => key ? ((num(a[key]) ?? Infinity) - (num(b[key]) ?? Infinity) || a.TBI_ID.localeCompare(b.TBI_ID)) : a.TBI_ID.localeCompare(b.TBI_ID));
+          $('matchCount').textContent = `${shown.length} molecules`;
+          const list = $('moleculeList');
+          list.replaceChildren();
+          for (const r of shown) {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'mol';
+              b.setAttribute('role', 'option');
+              b.setAttribute('aria-selected', String(selected?.TBI_ID === r.TBI_ID));
+              b.dataset.id = r.TBI_ID;
+              const line = document.createElement('div');
+              line.className = 'row between';
+              const id = document.createElement('strong');
+              id.textContent = r.TBI_ID;
+              const gap = document.createElement('span');
+              const v = num(r.LCC2_STG);
+              gap.className = sign(v);
+              gap.textContent = fmt(v, 3);
+              line.append(id, gap);
+              const name = document.createElement('small');
+              name.textContent = r.Original_Name;
+              b.append(line, name);
+              b.onclick = () => choose(r);
+              list.append(b);
+          }
+          if (!shown.length)
+              list.textContent = 'No matching molecules.';
+          updateNav();
+      }
+      function updateNav() {
+          const i = shown.indexOf(selected);
+          $('prev').disabled = i <= 0;
+          $('next').disabled = i < 0 || i >= shown.length - 1;
+      }
+      function choose(r) {
+          selected = r;
+          location.hash = encodeURIComponent(r.TBI_ID);
+          $('molId').textContent = r.TBI_ID;
+          $('molName').textContent = r.Original_Name;
+          $('copyLink').disabled = false;
+          const tags = [familyNames[r.family], num(r.LCC2_STG) === null ? 'Reference unavailable' : inv(num(r.LCC2_STG)) ? 'Reference INVEST' : 'Reference non-INVEST'];
+          if (r.topology)
+              tags.push(r.topology === 'stable' ? 'No N at positions 2, 5, 8' : 'Contains N at positions 2, 5 or 8');
+          $('metadata').replaceChildren(...tags.map(t => {
+              const e = document.createElement('span');
+              e.className = 'tag';
+              e.textContent = t;
+              return e;
+          }));
+          for (const [id, key] of [['refS', 'LCC2_S1'], ['refT', 'LCC2_T1'], ['refGap', 'LCC2_STG']]) {
+              $(id).textContent = fmt(num(r[key]));
+              if (id === 'refGap')
+                  $(id).className = sign(num(r[key]));
+          }
+          $('osc').textContent = 'Oscillator strength f₀₁: ' + fmt(num(r.f01), 6);
+          for (const b of $('moleculeList').querySelectorAll('button'))
+              b.setAttribute('aria-selected', String(b.dataset.id === r.TBI_ID));
+          updateNav();
+          renderResults();
+          loadGeometry(r);
+      }
+      function visibleRows() {
+          return selected ? resultRows(selected).filter(r => !$('onlyOK').checked || r.status.toLowerCase() === 'ok' || r.protocol === 'Reference') : [];
+      }
+      function renderResults() {
+          if (!selected)
+              return;
+          const ref = num(selected.LCC2_STG), rows = visibleRows(), body = $('results');
+          body.replaceChildren();
+          for (const r of rows) {
+              const tr = document.createElement('tr');
+              if (r.method === 'Skala')
+                  tr.className = 'skala';
+              if (r.protocol === 'Reference')
+                  tr.className = 'ref';
+              const err = r.g === null || ref === null || r.protocol === 'Reference' ? null : r.g - ref;
+              const cls = r.protocol === 'Reference' ? (ref === null ? '—' : inv(ref) ? 'INVEST' : 'Non-INVEST') : classify(ref, r.g);
+              const values = [label(r.method), r.protocol, fmt(r.s), fmt(r.t), fmt(r.g), fmt(err), cls, r.status || '—'];
+              values.forEach((v, i) => {
+                  const td = document.createElement('td');
+                  td.textContent = v;
+                  if (i === 4)
+                      td.className = sign(r.g);
+                  if (i === 7 && r.status && !['ok', 'reference'].includes(r.status.toLowerCase()))
+                      td.className = 'warn';
+                  if (v === '—')
+                      td.className = 'missing';
+                  tr.append(td);
+              });
+              body.append(tr);
+          }
+          renderChart();
+      }
+      function renderChart() {
+          const protocol = $('chartProtocol').value;
+          const rows = visibleRows().filter(r => r.g !== null && (protocol === 'both' || r.protocol === protocol || ['Reference', 'TDA'].includes(r.protocol)));
+          const chart = $('gapChart');
+          chart.replaceChildren();
+          if (!rows.length) {
+              chart.textContent = 'No available gap values.';
+              return;
+          }
+          const max = Math.max(0.001, ...rows.map(r => Math.abs(r.g))) * 1.05;
+          chart.style.setProperty('--zero', '50%');
+          for (const r of rows) {
+              const line = document.createElement('div');
+              line.className = 'chart-row';
+              const name = document.createElement('span');
+              name.textContent = (r.method === 'TDA/SCS-PBE-QIDH' ? 'SCS-PBE-QIDH' : label(r.method)) + (r.protocol === 'Frozen' ? ' FO' : r.protocol === 'Relaxed' ? ' rel.' : '');
+              name.title = r.method + ' / ' + r.protocol;
+              const track = document.createElement('div');
+              track.className = 'track';
+              const bar = document.createElement('div');
+              bar.className = 'bar';
+              const w = Math.abs(r.g) / max * 50;
+              bar.style.width = w + '%';
+              bar.style.left = (r.g < 0 ? 50 - w : 50) + '%';
+              bar.style.background = r.g < 0 ? '#0284C7' : r.g > 0 ? '#EA580C' : '#89959c';
+              track.append(bar);
+              const val = document.createElement('span');
+              val.className = sign(r.g);
+              val.style.textAlign = 'right';
+              val.textContent = fmt(r.g, 3);
+              line.append(name, track, val);
+              chart.append(line);
+          }
+      }
+      // Dependency-free 3D canvas viewer; XYZ coordinates remain unchanged.
+      const canvas = $('canvas'), ctx = canvas.getContext('2d');
+      let atoms = [], bonds = [], zoom = 1, rotation = [1, 0, 0, 0, 1, 0, 0, 0, 1], radius = 1;
+      const elementStyle = { H: ['#eceff2', .31], C: ['#45515d', .76], N: ['#4169cf', .71], O: ['#d94c4c', .66], B: ['#e4a46d', .85], F: ['#62b96c', .57], P: ['#d68a34', 1.07], S: ['#d6b72f', 1.05], Cl: ['#57a55e', 1.02], Br: ['#a85a43', 1.20], I: ['#8c63ad', 1.39], Si: ['#b7a18b', 1.11] };
+      const style = e => elementStyle[e] || ['#a08aae', .85];
+      function parseXYZ(text) {
+          const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+          const n = Number(lines[0].trim());
+          if (!Number.isInteger(n) || n <= 0 || n > 10000 || lines.length < n + 2)
+              throw Error('Invalid XYZ atom count');
+          const aa = lines.slice(2, n + 2).map((l, i) => {
+              const p = l.trim().split(/\s+/), xyz = p.slice(1, 4).map(Number);
+              if (p.length < 4 || xyz.some(x => !Number.isFinite(x)) || !(/^[A-Za-z]{1,2}$/).test(p[0]))
+                  throw Error('Invalid XYZ atom ' + (i + 1));
+              return { e: p[0][0].toUpperCase() + p[0].slice(1).toLowerCase(), x: xyz[0], y: xyz[1], z: xyz[2] };
+          });
+          const c = aa.reduce((s, a) => [s[0] + a.x / n, s[1] + a.y / n, s[2] + a.z / n], [0, 0, 0]);
+          for (const a of aa) {
+              a.x -= c[0];
+              a.y -= c[1];
+              a.z -= c[2];
+          }
+          return aa;
+      }
+      function findBonds(aa) {
+          const bb = [];
+          for (let i = 0; i < aa.length; i++)
+              for (let j = i + 1; j < aa.length; j++) {
+                  const a = aa[i], b = aa[j], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+                  if (d > .35 && d <= 1.22 * (style(a.e)[1] + style(b.e)[1]))
+                      bb.push([i, j]);
+              }
+          return bb;
+      }
+      function resetView() {
+          rotation = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+          zoom = 1;
+          draw();
+      }
+      function multiply(a, b) {
+          return Array.from({ length: 9 }, (_, k) => {
+              const i = Math.floor(k / 3), j = k % 3;
+              return a[i * 3] * b[j] + a[i * 3 + 1] * b[j + 3] + a[i * 3 + 2] * b[j + 6];
+          });
+      }
+      function rotate(dx, dy) {
+          const x = dy * .009, y = dx * .009, cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y);
+          rotation = multiply([cy, 0, sy, 0, 1, 0, -sy, 0, cy], multiply([1, 0, 0, 0, cx, -sx, 0, sx, cx], rotation));
+          draw();
+      }
+      function draw() {
+          const w = canvas.clientWidth, h = canvas.clientHeight;
+          if (!w || !h)
+              return;
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+              canvas.width = Math.round(w * dpr);
+              canvas.height = Math.round(h * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          if (!atoms.length)
+              return;
+          const scale = Math.min(w, h) * .38 / radius * zoom, cam = radius * 5;
+          const pts = atoms.map(a => {
+              const m = rotation, X = m[0] * a.x + m[1] * a.y + m[2] * a.z, Y = m[3] * a.x + m[4] * a.y + m[5] * a.z, Z = m[6] * a.x + m[7] * a.y + m[8] * a.z, p = cam / (cam - Z);
+              return { e: a.e, x: w / 2 + X * scale * p, y: h / 2 - Y * scale * p, z: Z, p, r: Math.max(2.5, Math.min(25, style(a.e)[1] * scale * .35 * p)), visible: $('hydrogen').checked || a.e !== 'H' };
+          });
+          const items = [];
+          for (const [i, j] of bonds) {
+              const a = pts[i], b = pts[j];
+              if (a.visible && b.visible)
+                  items.push({ z: (a.z + b.z) / 2, a, b });
+          }
+          for (const a of pts)
+              if (a.visible)
+                  items.push({ z: a.z, a });
+          items.sort((a, b) => a.z - b.z);
+          for (const item of items) {
+              const a = item.a, b = item.b;
+              if (b) {
+                  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                  ctx.lineCap = 'round';
+                  ctx.lineWidth = Math.max(1.6, Math.min(a.r, b.r) * .65);
+                  for (const [p, x, y] of [[a, mx, my], [b, mx, my]]) {
+                      ctx.strokeStyle = style(p.e)[0];
+                      ctx.beginPath();
+                      ctx.moveTo(p.x, p.y);
+                      ctx.lineTo(x, y);
+                      ctx.stroke();
+                  }
+              }
+              else {
+                  const col = style(a.e)[0], g = ctx.createRadialGradient(a.x - a.r * .35, a.y - a.r * .4, a.r * .05, a.x, a.y, a.r);
+                  g.addColorStop(0, '#ffffff');
+                  g.addColorStop(.35, col);
+                  g.addColorStop(1, '#34404b');
+                  ctx.fillStyle = g;
+                  ctx.beginPath();
+                  ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.strokeStyle = '#00000025';
+                  ctx.lineWidth = .6;
+                  ctx.stroke();
+                  if ($('atomLabels').checked) {
+                      ctx.font = 'bold 10px system-ui';
+                      ctx.textAlign = 'center';
+                      ctx.textBaseline = 'middle';
+                      ctx.strokeStyle = '#fff';
+                      ctx.lineWidth = 2.5;
+                      ctx.strokeText(a.e, a.x, a.y);
+                      ctx.fillStyle = '#172733';
+                      ctx.fillText(a.e, a.x, a.y);
+                  }
+              }
+          }
+      }
+      async function loadGeometry(r) {
+          const token = ++geomToken;
+          atoms = [];
+          bonds = [];
+          draw();
+          $('geometryMessage').hidden = false;
+          $('geometryMessage').textContent = 'Loading geometry…';
+          $('elements').replaceChildren();
+          const xyzDownload = $('xyzDownload');
+          xyzDownload.hidden = true;
+          if (xyzDownload.href.startsWith('blob:')) {
+              URL.revokeObjectURL(xyzDownload.href);
+          }
+          xyzDownload.removeAttribute('href');
+          if (!/^TBI_\d+$/.test(r.TBI_ID)) {
+              $('geometryMessage').textContent = 'Invalid TBI identifier.';
+              return;
+          }
+          const path = `TBI_dataset/GEOMS/${r.TBI_ID}/geom.xyz`;
+          try {
+              const response = await fetch(path);
+              if (!response.ok)
+                  throw Error('HTTP ' + response.status);
+              const xyzBlob = new Blob([await response.arrayBuffer()], {type: 'application/octet-stream'});
+              const aa = parseXYZ(await xyzBlob.text());
+              if (token !== geomToken)
+                  return;
+              atoms = aa;
+              bonds = findBonds(atoms);
+              radius = Math.max(1, ...atoms.map(a => Math.hypot(a.x, a.y, a.z)));
+              resetView();
+              $('geometryMessage').hidden = true;
+              xyzDownload.href = URL.createObjectURL(xyzBlob);
+              xyzDownload.download = `${r.TBI_ID}.xyz`;
+              xyzDownload.hidden = false;
+              const counts = {};
+              for (const a of atoms)
+                  counts[a.e] = (counts[a.e] || 0) + 1;
+              for (const [e, n] of Object.entries(counts).sort()) {
+                  const span = document.createElement('span');
+                  span.textContent = `● ${e} (${n})`;
+                  span.style.color = e === 'H' ? '#68737b' : style(e)[0];
+                  $('elements').append(span);
+              }
+          }
+          catch (e) {
+              if (token !== geomToken)
+                  return;
+              $('geometryMessage').textContent = `Geometry unavailable: ${path}. ${e.message}`;
+          }
+      }
+      let drag = null;
+      canvas.addEventListener('pointerdown', e => {
+          drag = [e.clientX, e.clientY];
+          canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', e => {
+          if (!drag)
+              return;
+          rotate(e.clientX - drag[0], e.clientY - drag[1]);
+          drag = [e.clientX, e.clientY];
+      });
+      for (const e of ['pointerup', 'pointercancel', 'lostpointercapture'])
+          canvas.addEventListener(e, () => drag = null);
+      function zoomBy(f) {
+          zoom = Math.max(.3, Math.min(6, zoom * f));
+          draw();
+      }
+      canvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          zoomBy(Math.exp(-e.deltaY * .001));
+      }, { passive: false });
+      canvas.addEventListener('dblclick', resetView);
+      canvas.addEventListener('keydown', e => {
+          const keys = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] };
+          if (keys[e.key]) {
+              e.preventDefault();
+              rotate(...keys[e.key]);
+          }
+          else if (['+', '=', '-'].includes(e.key)) {
+              e.preventDefault();
+              zoomBy(e.key === '-' ? 1 / 1.15 : 1.15);
+          }
+      });
+      $('reset').onclick = resetView;
+      $('zoomIn').onclick = () => zoomBy(1.2);
+      $('zoomOut').onclick = () => zoomBy(1 / 1.2);
+      $('hydrogen').onchange = draw;
+      $('atomLabels').onchange = draw;
+      new ResizeObserver(draw).observe(canvas);
+      for (const id of ['search', 'family', 'filter', 'sort'])
+          $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
+              renderList();
+              if (shown.length && !shown.includes(selected))
+                  choose(shown[0]);
+              $('emptyState').hidden = shown.length > 0;
+              $('detailContent').hidden = shown.length === 0;
+          });
+      $('prev').onclick = () => {
+          const i = shown.indexOf(selected);
+          if (i > 0)
+              choose(shown[i - 1]);
+      };
+      $('next').onclick = () => {
+          const i = shown.indexOf(selected);
+          if (i >= 0 && i < shown.length - 1)
+              choose(shown[i + 1]);
+      };
+      $('onlyOK').onchange = renderResults;
+      $('chartProtocol').onchange = renderChart;
+      $('copyLink').onclick = async () => {
+          try {
+              await navigator.clipboard.writeText(location.href);
+              $('copyLink').textContent = 'Copied!';
+              setTimeout(() => $('copyLink').textContent = 'Copy molecule link', 1200);
+          }
+          catch {
+              window.prompt('Copy this molecule link:', location.href);
+          }
+      };
+      window.addEventListener('hashchange', () => {
+          let id;
+          try {
+              id = decodeURIComponent(location.hash.slice(1));
+          }
+          catch {
+              return;
+          }
+          const r = data.find(x => x.TBI_ID === id);
+          if (r && r !== selected) {
+              if (!shown.includes(r)) {
+                  $('search').value = '';
+                  $('family').value = 'all';
+                  $('filter').value = 'all';
+                  renderList();
+              }
+              $('emptyState').hidden = true;
+              $('detailContent').hidden = false;
+              choose(r);
+          }
+      });
+      async function init() {
+          try {
+              const response = await fetch('TBI_dataset/All_methods_excitation.csv');
+              if (!response.ok)
+                  throw Error('HTTP ' + response.status);
+              data = parseCSV(await response.text()).map(enrich);
+              methods = [...new Set(Object.keys(data[0] || {}).map(k => k.match(/^(.+)_STG_(Frozen|Relaxed)$/)?.[1]).filter(Boolean))];
+              if (!data.length)
+                  throw Error('No molecular records found');
+              const ni = data.filter(r => inv(num(r.LCC2_STG))).length, nn = data.filter(r => num(r.LCC2_STG) !== null && !inv(num(r.LCC2_STG))).length;
+              $('datasetCount').textContent = `${data.length} molecules`;
+              $('invCount').textContent = `${ni} INVEST`;
+              $('nonCount').textContent = `${nn} non-INVEST`;
+              $('invBar').style.width = (100 * ni / data.length) + '%';
+              $('nonBar').style.width = (100 * nn / data.length) + '%';
+              setupAnalysis();
+              renderList();
+              let id = '';
+              try {
+                  id = decodeURIComponent(location.hash.slice(1));
+              }
+              catch {
+              }
+              choose(data.find(r => r.TBI_ID === id) || shown[0]);
+          }
+          catch (e) {
+              $('datasetCount').textContent = 'Dataset unavailable';
+              $('loadError').hidden = false;
+              $('loadError').textContent = 'Unable to load All_methods_excitation.csv. ' + e.message + '. Place index.html next to the CSV and GEOMS directory, then serve this folder over HTTP (python3 -m http.server 8000).';
+          }
+      }
+      const c_inv = '#0284C7', c_non = '#EA580C';
+      let analysisColumns = [];
+      for (const b of document.querySelectorAll('[data-tab]'))
+          b.onclick = () => {
+              for (const t of document.querySelectorAll('[data-tab]')) {
+                  const active = t === b;
+                  t.setAttribute('aria-pressed', String(active));
+                  $(t.dataset.tab + 'Tab').hidden = !active;
+              }
+              if (b.dataset.tab === 'analysis' && data.length)
+                  renderAnalysis();
+              if (b.dataset.tab === 'scripts')
+                  renderScriptExample();
+          };
+      $('copyCitation').onclick = async () => {
+          const citation = "Atreyee Majumdar, Raghunathan Ramakrishnan, Trial by Hund's Rule: Appraisal of the Skala Neural Exchange–Correlation Functional in Inverted Singlet–Triplet Systems, arXiv: (2026).";
+          try {
+              await navigator.clipboard.writeText(citation);
+              $('copyCitation').textContent = 'Copied!';
+          }
+          catch {
+              window.prompt('Copy citation:', citation);
+          }
+      };
+      function options(el, cols) {
+          el.replaceChildren(...cols.map(c => new Option(c, c)));
+      }
+      function addMethod(value) {
+          const row = document.createElement('div');
+          row.className = 'method-row';
+          const sel = document.createElement('select');
+          sel.setAttribute('aria-label', 'Method column');
+          options(sel, analysisColumns);
+          sel.value = value || analysisColumns.find(c => c !== $('aRef').value && !methodSelections().includes(c)) || analysisColumns[0];
+          const btn = document.createElement('button');
+          btn.textContent = 'Remove';
+          btn.onclick = () => {
+              row.remove();
+              renderAnalysis();
+          };
+          sel.onchange = renderAnalysis;
+          row.append(sel, btn);
+          $('aMethods').append(row);
+      }
+      function methodSelections() {
+          return [...$('aMethods').querySelectorAll('select')].map(s => s.value);
+      }
+      function setupAnalysis() {
+          analysisColumns = Object.keys(data[0]).filter(c => c !== 'TBI_ID' && c !== 'Original_Name' && data.some(r => num(r[c]) !== null) && data.every(r => !String(r[c] ?? '').trim() || num(r[c]) !== null || /^(nan|na|n\/a|null)$/i.test(String(r[c]).trim())));
+          options($('aRef'), analysisColumns);
+          $('aRef').value = 'LCC2_STG';
+          addMethod('Skala_STG_Frozen');
+          addMethod('Skala_STG_Relaxed');
+          renderAnalysis();
+      }
+      $('aAdd').onclick = () => {
+          if (analysisColumns.length) {
+              addMethod();
+              renderAnalysis();
+          }
+      };
+      for (const id of ['aRef', 'aFamily', 'aSubset', 'aOK', 'aCommon'])
+          $(id).onchange = renderAnalysis;
+      function validStatus(r, c) {
+          if (!$('aOK').checked)
+              return true;
+          let m = c.match(/^(.+)_(?:S1|T1|STG)_(Frozen|Relaxed)$/);
+          let st = m ? (r[`${m[1]}_Status_${m[2]}`] || r[`${m[1]}_Status`]) : c.startsWith('TDA_SCS_PBE_QIDH_') ? r['TDA/SCS-PBE-QIDH_Status'] : null;
+          return !st || st.trim().toLowerCase() === 'ok';
+      }
+      function stats(p) {
+          let tp = 0, tn = 0, fp = 0, fn = 0;
+          const e = p.map(({ x, y }) => {
+              if (x < 0) {
+                  if (y < 0)
+                      tp++;
+                  else
+                      fn++;
+              }
+              else {
+                  if (y < 0)
+                      fp++;
+                  else
+                      tn++;
+              }
+              return y - x;
+          });
+          const n = e.length, mean = n ? e.reduce((a, b) => a + b, 0) / n : null, mae = n ? e.reduce((a, b) => a + Math.abs(b), 0) / n : null, sd = n > 1 ? Math.sqrt(e.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : null, ba = tp + fn && tn + fp ? 50 * (tp / (tp + fn) + tn / (tn + fp)) : null, d = Math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn));
+          return { n, tp, tn, fp, fn, ba, mcc: d ? (tp * tn - fp * fn) / d : null, mean, mae, sd, e };
+      }
+      function svgEl(tag, attrs = {}, content) {
+          const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+          for (const [k, v] of Object.entries(attrs))
+              e.setAttribute(k, v);
+          if (content !== undefined)
+              e.textContent = content;
+          return e;
+      }
+      function svgText(svg, x, y, t, attrs = {}) {
+          svg.append(svgEl('text', { x, y, 'font-size': 11, fill: '#52636e', ...attrs }, t));
+      }
+      function renderAnalysis() {
+          if (!data.length)
+              return;
+          const ref = $('aRef').value, cols = [...new Set(methodSelections())].filter(c => c && c !== ref), family = $('aFamily').value, subset = $('aSubset').value;
+          let base = data.filter(r => {
+              const x = num(r[ref]);
+              return (family === 'all' || r.family === family) && x !== null && validStatus(r, ref) && (subset === 'all' || (subset === 'neg' ? x < 0 : x >= 0));
+          });
+          const eligible = (r, c) => num(r[c]) !== null && validStatus(r, c);
+          if ($('aCommon').checked)
+              base = base.filter(r => cols.every(c => eligible(r, c)));
+          const series = cols.map(c => {
+              const p = base.filter(r => eligible(r, c)).map(r => ({ x: num(r[ref]), y: num(r[c]), id: r.TBI_ID }));
+              return { c, p, ...stats(p) };
+          });
+          $('aMessage').textContent = `${base.length} eligible reference molecules · ${series.length} comparison columns · ${$('aCommon').checked ? 'common cases' : 'pairwise cases'}.` + (!cols.length ? ' Select a method different from the reference.' : '') + (!ref.includes('STG') || cols.some(c => !c.includes('STG')) ? ' Sign classification is not INVEST for non-gap columns.' : '');
+          $('aStats').replaceChildren();
+          for (const a of series) {
+              const tr = document.createElement('tr');
+              for (const v of [a.c, a.n, a.tp, a.tn, a.fp, a.fn, fmt(a.ba, 2), fmt(a.mcc, 3), fmt(a.mean, 4), fmt(a.mae, 4), fmt(a.sd, 4)]) {
+                  const td = document.createElement('td');
+                  td.textContent = v;
+                  tr.append(td);
+              }
+              $('aStats').append(tr);
+          }
+          drawScatter(series, ref);
+          drawViolin(series);
+      }
+      function extent(vals) {
+          let lo = Math.min(...vals), hi = Math.max(...vals);
+          if (!Number.isFinite(lo))
+              return [-1, 1];
+          const pad = (hi - lo) * .06 || Math.max(.01, Math.abs(lo) * .1);
+          return [lo - pad, hi + pad];
+      }
+      function drawScatter(series, ref) {
+          const parent = $('aScatter');
+          parent.replaceChildren();
+          const [lo, hi] = extent(series.flatMap(a => a.p.flatMap(p => [p.x, p.y])));
+          const X = v => 60 + 270 * (v - lo) / (hi - lo), Y = v => 310 - 270 * (v - lo) / (hi - lo);
+          for (const a of series) {
+              const box = document.createElement('div');
+              box.className = 'plot';
+              const h = document.createElement('strong');
+              h.textContent = a.c;
+              box.append(h);
+              const svg = svgEl('svg', { viewBox: '0 0 350 355', role: 'img', 'aria-label': a.c + ' versus ' + ref });
+              for (let i = 0; i <= 4; i++) {
+                  const v = lo + (hi - lo) * i / 4;
+                  svg.append(svgEl('line', { x1: X(v), y1: 40, x2: X(v), y2: 310, stroke: '#e5e7eb' }), svgEl('line', { x1: 60, y1: Y(v), x2: 330, y2: Y(v), stroke: '#e5e7eb' }));
+                  svgText(svg, X(v), 326, v.toFixed(2), { 'text-anchor': 'middle' });
+                  svgText(svg, 53, Y(v) + 4, v.toFixed(2), { 'text-anchor': 'end' });
+              }
+              svg.append(svgEl('rect', { x: 60, y: 40, width: 270, height: 270, fill: 'none', stroke: '#94a3b8' }), svgEl('line', { x1: X(lo), y1: Y(lo), x2: X(hi), y2: Y(hi), stroke: '#64748b', 'stroke-dasharray': '5 4' }));
+              if (lo < 0 && hi > 0) {
+                  svg.append(svgEl('line', { x1: X(0), y1: 40, x2: X(0), y2: 310, stroke: '#94a3b8' }), svgEl('line', { x1: 60, y1: Y(0), x2: 330, y2: Y(0), stroke: '#94a3b8' }));
+              }
+              for (const p of a.p) {
+                  const dot = svgEl('circle', { cx: X(p.x), cy: Y(p.y), r: 2.6, fill: p.x < 0 ? c_inv : c_non, opacity: .75 });
+                  dot.append(svgEl('title', {}, `${p.id}: reference ${p.x}, method ${p.y}`));
+                  svg.append(dot);
+              }
+              svgText(svg, 195, 347, ref, { 'text-anchor': 'middle' });
+              svgText(svg, 12, 175, a.c, { 'text-anchor': 'middle', transform: 'rotate(-90 12 175)' });
+              svgText(svg, 65, 26, `N = ${a.n}`);
+              box.append(svg);
+              parent.append(box);
+          }
+      }
+      function drawViolin(series) {
+          const parent = $('aViolin');
+          parent.replaceChildren();
+          const active = series.filter(a => a.n);
+          if (!active.length) {
+              $('aPlotNote').textContent = 'No paired values to plot.';
+              return;
+          }
+          const W = Math.max(560, active.length * 155 + 90), H = 390;
+          let [lo, hi] = extent([0, ...active.flatMap(a => a.e)]);
+          const Y = v => 300 - 260 * (v - lo) / (hi - lo), svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Violin plots of signed errors' });
+          svg.style.minWidth = Math.min(W, active.length * 125 + 80) + 'px';
+          for (let i = 0; i <= 5; i++) {
+              const v = lo + (hi - lo) * i / 5;
+              svg.append(svgEl('line', { x1: 65, y1: Y(v), x2: W - 20, y2: Y(v), stroke: '#e5e7eb' }));
+              svgText(svg, 58, Y(v) + 4, v.toFixed(2), { 'text-anchor': 'end' });
+          }
+          svg.append(svgEl('line', { x1: 65, y1: Y(0), x2: W - 20, y2: Y(0), stroke: '#64748b', 'stroke-dasharray': '5 4' }));
+          const slot = (W - 85) / active.length;
+          active.forEach((a, i) => {
+              const x = 65 + slot * (i + .5), e = a.e.slice().sort((a, b) => a - b), bw = Math.max((a.sd || 0) * 1.06 * a.n ** (-.2), (hi - lo) / 100);
+              const grid = Array.from({ length: 81 }, (_, j) => lo + (hi - lo) * j / 80), density = grid.map(v => e.reduce((s, z) => s + Math.exp(-.5 * ((v - z) / bw) ** 2), 0));
+              const max = Math.max(...density) || 1, w = d => d / max * Math.min(45, slot * .35);
+              const path = grid.map((v, j) => `${j ? 'L' : 'M'}${x - w(density[j])},${Y(v)}`).join(' ') + grid.map((v, j) => `L${x + w(density[j])},${Y(v)}`).reverse().join(' ') + ' Z';
+              svg.append(svgEl('path', { d: path, fill: 'none', stroke: c_inv, 'stroke-width': 1.6 }));
+              const quant = q => {
+                  let k = (e.length - 1) * q, j = Math.floor(k);
+                  return e[j] + (e[Math.min(j + 1, e.length - 1)] - e[j]) * (k - j);
+              };
+              svg.append(svgEl('line', { x1: x, y1: Y(quant(.25)), x2: x, y2: Y(quant(.75)), stroke: '#334155', 'stroke-width': 5 }), svgEl('line', { x1: x - 10, y1: Y(quant(.5)), x2: x + 10, y2: Y(quant(.5)), stroke: '#334155', 'stroke-width': 2 }), svgEl('circle', { cx: x, cy: Y(a.mean), r: 3.5, fill: c_non }));
+              svgText(svg, x, 320, a.c, { 'text-anchor': 'end', transform: `rotate(-35 ${x} 320)` });
+          });
+          svgText(svg, 15, 170, 'Method − reference', { 'text-anchor': 'middle', transform: 'rotate(-90 15 170)' });
+          parent.append(svg);
+          $('aPlotNote').textContent = 'Outline: Gaussian kernel density (independently scaled widths); dark line: interquartile range and median; orange dot: mean signed error.';
+      }
+
+      // Sample scripts: display archived source and output, never execute Python in the browser.
+      const scriptExamples = {
+  "pbe": {
+    "title": "FO-Skala@PBE",
+    "code": "fo_skala.py",
+    "out": "FO-Skala@PBE.out",
+    "desc": "Frozen determinants evaluated with Skala using PBE ground-state orbitals.",
+    "summary": "============================================================\nFO-Skala@PBE\nHOMO -> LUMO    : 44 -> 45\nDonor SCF S0    : -613.104092431892 Eh\nS0 total        : -613.481546417477 Eh\nM  total        : -613.346141232542 Eh\nS1 total        : -613.346239129253 Eh\nT1 total        : -613.346043335831 Eh\nS1 excitation   :  3.681898882 eV\nT1 excitation   :  3.687226692 eV\nS1 - T1         : -0.005327810 eV (-5.327810 meV)\nINVEST          : True\n============================================================",
+    "values": [
+      "3.681898882",
+      "3.687226692",
+      "-0.005327810"
+    ],
+    "invest": "True"
+  },
+  "skala": {
+    "title": "FO-Skala@Skala",
+    "code": "fo_skala.py",
+    "out": "FO-Skala@Skala.out",
+    "desc": "Frozen determinants evaluated with Skala using Skala ground-state orbitals.",
+    "summary": "============================================================\nFO-Skala@Skala\nHOMO -> LUMO    : 44 -> 45\nDonor SCF S0    : -613.493887857576 Eh\nS0 total        : -613.493887857569 Eh\nM  total        : -613.366706661151 Eh\nS1 total        : -613.366973831529 Eh\nT1 total        : -613.366439490774 Eh\nS1 excitation   :  3.453506583 eV\nT1 excitation   :  3.468046735 eV\nS1 - T1         : -0.014540153 eV (-14.540153 meV)\nINVEST          : True\n============================================================",
+    "values": [
+      "3.453506583",
+      "3.468046735",
+      "-0.014540153"
+    ],
+    "invest": "True"
+  },
+  "relaxed": {
+    "title": "Skala (relaxed)",
+    "code": "relaxed_skala.py",
+    "out": "Skala-relaxed.out",
+    "desc": "Restricted ground state and separate unrestricted fixed-reference MOM calculations for M and T; S₁ = 2M − T.",
+    "summary": "============================================================\nSkala (relaxed)\nHOMO -> LUMO    : 44 -> 45\nDonor SCF S0    : -613.493887859235 Eh\nS0 total        : -613.493887859235 Eh\nM  total        : -613.386764954115 Eh\nS1 total        : -613.388277768543 Eh\nT1 total        : -613.385252139686 Eh\nS1 excitation   :  2.873796969 eV\nT1 excitation   :  2.956128525 eV\nS1 - T1         : -0.082331555 eV (-82.331555 meV)\nINVEST          : True\n============================================================",
+    "values": [
+      "2.873796969",
+      "2.956128525",
+      "-0.082331555"
+    ],
+    "invest": "True"
+  }
+};
+      let scriptRequest = 0, scriptFullOutput = '';
+      const scriptPath = name => 'SI_scripts/' + encodeURIComponent(name);
+      async function readScriptFile(name) {
+          const response = await fetch(scriptPath(name));
+          if (!response.ok) throw Error(name + ': HTTP ' + response.status);
+          return response.text();
+      }
+      function updateScriptOutput() {
+          const example = scriptExamples[$('scriptExample').value];
+          $('scriptOutput').textContent = $('scriptOutputMode').value === 'full' ? scriptFullOutput : example.summary;
+      }
+      async function renderScriptExample() {
+          const token = ++scriptRequest, key = $('scriptExample').value, example = scriptExamples[key];
+          $('scriptDescription').textContent = example.desc;
+          $('scriptCommand').textContent = 'cd SI_scripts\nbash run.sh ' + key;
+          $('scriptCodeName').textContent = example.code;
+          $('scriptOutputName').textContent = example.out;
+          $('downloadScript').href = scriptPath(example.code);
+          $('downloadScript').download = example.code;
+          $('downloadOutput').href = scriptPath(example.out);
+          $('downloadOutput').download = example.out;
+          $('scriptCode').textContent = 'Loading source…';
+          scriptFullOutput = 'Loading output…';
+          updateScriptOutput();
+          $('scriptStatus').textContent = '';
+          $('copyScript').disabled = true;
+          $('copyOutput').disabled = true;
+          const results = await Promise.allSettled([readScriptFile(example.code), readScriptFile(example.out)]);
+          if (token !== scriptRequest) return;
+          const [source, output] = results;
+          $('scriptCode').textContent = source.status === 'fulfilled' ? source.value : 'Source unavailable.';
+          scriptFullOutput = output.status === 'fulfilled' ? output.value : 'Full output unavailable.';
+          updateScriptOutput();
+          $('copyScript').disabled = source.status !== 'fulfilled';
+          $('copyOutput').disabled = $('scriptOutputMode').value === 'full' && output.status !== 'fulfilled';
+          if (results.some(r => r.status === 'rejected')) $('scriptStatus').textContent = 'Some files could not be loaded. Check the SI_scripts directory.';
+      }
+      for (const example of Object.values(scriptExamples)) {
+          const tr = document.createElement('tr');
+          [example.title, ...example.values, example.invest].forEach((v, i) => {
+              const td = document.createElement('td');
+              td.textContent = v;
+              if (i === 3) td.className = sign(Number(v));
+              tr.append(td);
+          });
+          $('scriptResults').append(tr);
+      }
+      async function copyScriptText(id) {
+          try { await navigator.clipboard.writeText($(id).textContent); $('scriptStatus').textContent = 'Copied to clipboard.'; }
+          catch { $('scriptStatus').textContent = 'Clipboard unavailable. Select and copy the displayed text.'; }
+      }
+      $('scriptExample').onchange = renderScriptExample;
+      $('scriptOutputMode').onchange = () => { updateScriptOutput(); $('copyOutput').disabled = $('scriptOutputMode').value === 'full' && (scriptFullOutput === 'Loading output…' || scriptFullOutput === 'Full output unavailable.'); };
+      $('copyRun').onclick = () => copyScriptText('scriptCommand');
+      $('copyScript').onclick = () => copyScriptText('scriptCode');
+      $('copyOutput').onclick = () => copyScriptText('scriptOutput');
+      init();
+    </script>
+  </body>
+</html>

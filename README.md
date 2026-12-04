@@ -24,4 +24,5 @@ Copyright © 2026 Atreyee Majumdar and Raghunathan Ramakrishnan.
 
 If you use the dataset, computational scripts, or molecular explorer in your research, please cite:
 
-Atreyee Majumdar and Raghunathan Ramakrishnan, *Trial by Hund's Rule: Appraisal of the Skala Neural Exchange–Correlation Functional in Inverted Singlet–Triplet Systems*, arXiv (2026).
+Atreyee Majumdar and Raghunathan Ramakrishnan, *Trial by Hund's Rule: Appraisal of the Skala Neural Exchange–Correlation Functional in Inverted Singlet–Triplet Systems*,    
+arXiv (2026) [https://arxiv.org/abs/2612.04618](https://arxiv.org/abs/2612.04618).
